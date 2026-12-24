@@ -1,0 +1,36 @@
+name: Build DualPlane KDP Pulse APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: build-kdp-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run Unit Tests
+        run: chmod +x gradlew && ./gradlew testDebugUnitTest --no-daemon -Dorg.gradle.java.home="$JAVA_HOME"
+      - name: Build Unsigned Release APK
+        run: ./gradlew assembleRelease --no-daemon -Dorg.gradle.java.home="$JAVA_HOME"
+      - name: Publish Release APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          mkdir -p release_out
+          cp "${APK}" release_out/dualplane-kdp-release-unsigned.apk
+          gh release view ci-latest-apk >/dev/null 2>&1 || gh release create ci-latest-apk --title "CI Latest Unsigned APK" --notes "Automated Cloud CI release APK for DualPlane KDP Pulse"
+          gh release upload ci-latest-apk release_out/dualplane-kdp-release-unsigned.apk --clobber
