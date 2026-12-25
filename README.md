@@ -1,23 +1,22 @@
-# DualPlane KDP Pulse (Public Edition)
+# DualPlane KDP Pulse (Public)
 
-An open-source, Material 3 Expressive Android companion app and home-screen widget suite for **Amazon Kindle Direct Publishing (KDP)** authors.
+An Android app and home-screen widget set for checking Amazon Kindle Direct Publishing (KDP) royalties, KENP page reads, and payouts without opening a desktop browser every time.
 
-## Features
-- **Live On-Device KDP Session Sync**: Authenticates directly with Amazon KDP inside an on-device WebView with Android `AutofillManager` support (Bitwarden / password manager compatible). Zero credentials leave your phone.
-- **Money-to-Bank Waterfall**: Converts gross USD/EUR/GBP/INR royalties into expected bank payouts with tax withholding and Amazon EFT FX spread modeling.
-- **Full Desktop KDP Studio**: Persistent 1366px desktop-viewport KDP browser (Dashboard, Payments, Orders, KENP Read, Royalties, Bookshelf, Marketing) with zoom presets, fullscreen mode, one-tap Harvest Sync, and AI Inspect.
-- **Autonomous Agentic AI Strategist (BYOK)**: Built-in multi-tool KDP analyst supporting **Direct Gemini API keys** or any **self-hosted OpenAI-compatible gateway** (such as OmniRoute), with an offline quantitative math fallback.
-- **Home-Screen Widgets**: Compact (4x2), Pro (4x4), and Live FX Ticker (4x1) dark obsidian widgets.
+## What it does
+- **On-device KDP sync**: Signs in directly to Amazon KDP inside an Android WebView with `AutofillManager` support (works with Bitwarden and other password managers). Cookies stay on your phone.
+- **Payout calculator**: Converts USD, EUR, GBP, and INR royalties into estimated bank payouts after tax withholding and Amazon's EFT FX spread.
+- **Desktop KDP browser**: Built-in 1366px desktop-viewport WebView for Dashboard, Payments, Orders, KENP Read, Royalties, Bookshelf, and Marketing, with zoom presets and one-tap sync.
+- **Optional AI assistant (BYOK)**: Hook up your own Gemini API key or any OpenAI-compatible local/self-hosted endpoint to ask questions about your sales numbers. Works offline with basic math fallback if you leave AI unconfigured.
+- **Home-screen widgets**: Compact (4x2), Pro (4x4), and FX Ticker (4x1) widgets.
 
-## Quick Start
-1. Build with Gradle (`./gradlew assembleRelease` or push to GitHub Actions).
-2. Install the APK on Android 8.0+ (API 26+).
-3. Open **FX & Sync -> KDP Session** to sign in to Amazon KDP (tip: for Bitwarden autofill inside the embedded KDP WebView, add `androidapp://com.dualplane.kdp` as an extra URI on your Amazon KDP vault item).
-4. *(Optional)* Add your own Gemini API key or self-hosted OpenAI-compatible gateway URL in **FX & Sync -> Agentic AI Routing**.
+## Build & setup
+1. Build the APK with `./gradlew assembleRelease` (or use the GitHub Actions workflow).
+2. Install on Android 8.0+ (API 26+).
+3. Go to **FX & Sync -> KDP Session** and sign in to Amazon KDP. If you use Bitwarden, add `androidapp://com.dualplane.kdp` as an extra URI on your Amazon KDP login item so autofill picks it up in the WebView.
+4. Optionally add a Gemini API key or OpenAI-compatible gateway URL under **FX & Sync -> Agentic AI Routing**.
 
-## Privacy & Security
-- All KDP cookies, synced sales data, and optional AI keys stay strictly local on your device.
-- This public edition contains zero hardcoded personal endpoints, private hostnames, or API keys.
+## Privacy
+All KDP session cookies, cached sales numbers, and API keys stay local on the device. Nothing is sent to any third-party server by default, and this public repo has no hardcoded endpoints or keys.
 
 ## License
-MIT License — see [LICENSE](LICENSE).
+MIT ([LICENSE](LICENSE))
