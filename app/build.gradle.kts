@@ -12,8 +12,8 @@ android {
         applicationId = "com.dualplane.kdp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "4.4.0-bg-agent-persistent-session"
+        versionCode = 14
+        versionName = "4.4.1-agent-nav-indicator"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

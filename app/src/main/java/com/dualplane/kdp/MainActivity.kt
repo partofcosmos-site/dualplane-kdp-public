@@ -140,6 +140,7 @@ private fun KdpPulseExpressiveApp() {
     // Agentic AI State (shared across all 5 tabs)
     var selectedModel by remember { mutableStateOf(KdpAiModel.AUTO_BEST_FAST) }
     val agentMessages = remember { mutableStateListOf<AgentChatMessage>() }
+    val agentBgState by KdpAgentSession.state.collectAsState()
     var desktopContext by remember { mutableStateOf(DesktopPageContext()) }
     var executiveBrief by remember { mutableStateOf<AgentTurnResponse?>(null) }
     var briefLoading by remember { mutableStateOf(false) }
@@ -370,6 +371,8 @@ private fun KdpPulseExpressiveApp() {
             if (!imeVisible) {
                 ExpressiveBottomNavPill(
                     activeTab = activeTab,
+                    agentRunning = agentBgState.isRunning,
+                    agentUnread = agentBgState.hasUnreadResult,
                     onSelect = { selectTab(it) }
                 )
             }
@@ -515,8 +518,21 @@ private fun ExpressiveTopBar(
 @Composable
 private fun ExpressiveBottomNavPill(
     activeTab: Int,
+    agentRunning: Boolean = false,
+    agentUnread: Boolean = false,
     onSelect: (Int) -> Unit
 ) {
+    var pulseBright by remember { mutableStateOf(true) }
+    LaunchedEffect(agentRunning) {
+        if (agentRunning) {
+            while (true) {
+                pulseBright = !pulseBright
+                kotlinx.coroutines.delay(650L)
+            }
+        } else {
+            pulseBright = true
+        }
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -553,12 +569,28 @@ private fun ExpressiveBottomNavPill(
                         .padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(
-                        imageVector = dest.icon,
-                        contentDescription = dest.label,
-                        tint = contentTint,
-                        modifier = Modifier.size(19.dp)
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = dest.icon,
+                            contentDescription = dest.label,
+                            tint = contentTint,
+                            modifier = Modifier.size(19.dp)
+                        )
+                        if (idx == 1 && (agentRunning || agentUnread)) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .offset(x = 5.dp, y = (-2).dp)
+                                    .size(6.5.dp)
+                                    .alpha(if (agentRunning && !pulseBright) 0.35f else 1f)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (agentRunning) KdpExpressive.AccentAmber
+                                        else KdpExpressive.AccentMint
+                                    )
+                            )
+                        }
+                    }
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = dest.label,
