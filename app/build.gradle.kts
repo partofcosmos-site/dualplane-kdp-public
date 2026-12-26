@@ -12,8 +12,8 @@ android {
         applicationId = "com.dualplane.kdp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "4.3.0-god-widgets-desktop-fix"
+        versionCode = 13
+        versionName = "4.4.0-bg-agent-persistent-session"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

@@ -49,6 +49,7 @@ import com.dualplane.kdp.KdpLoginSyncActivity
 import com.dualplane.kdp.ai.DesktopPageContext
 import com.dualplane.kdp.data.KdpComputedSnapshot
 import com.dualplane.kdp.data.KdpRepository
+import com.dualplane.kdp.sync.KdpCookieBridge
 import com.dualplane.kdp.sync.KdpLiveFetcher
 import com.dualplane.kdp.widget.KdpWidgetUpdater
 import kotlinx.coroutines.CoroutineScope
@@ -57,7 +58,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.time.LocalDate
 
-private const val DESKTOP_CHROME_UA =
+internal const val DESKTOP_CHROME_UA =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"
 
 private data class KdpPortalShortcut(val label: String, val url: String)
@@ -371,6 +372,7 @@ fun KdpDesktopStudioTab(
                         }
                         CookieManager.getInstance().setAcceptCookie(true)
                         CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                        KdpCookieBridge.restoreCookiesFromPrefsIfNeeded(ctx)
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
                         settings.databaseEnabled = true
@@ -448,6 +450,14 @@ fun KdpDesktopStudioTab(
                         webViewClient = object : WebViewClient() {
                             override fun onPageFinished(view: WebView?, url: String?) {
                                 if (url != null) currentUrl = url
+                                if (url != null && url.contains("/ap/signin", ignoreCase = true)) {
+                                    view?.evaluateJavascript(
+                                        "(function(){var cb=document.querySelector('input[name=rememberMe]');if(cb&&!cb.checked){cb.checked=true;cb.dispatchEvent(new Event('change',{bubbles:true}));}})();",
+                                        null
+                                    )
+                                } else if (url != null && (url.contains("kdpreports.amazon.com") || url.contains("kdp.amazon.com")) && !url.contains("/ap/", ignoreCase = true)) {
+                                    KdpCookieBridge.backupCookiesToPrefs(ctx)
+                                }
                                 CookieManager.getInstance().flush()
                                 applyViewportJs(view, zoomPreset)
                                 mainHandler.postDelayed({ capturePageForAi(triggerSheet = false) }, 1200L)

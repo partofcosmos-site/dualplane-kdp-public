@@ -20,10 +20,27 @@ object KdpCookieBridge {
         "https://amazon.com/"
     )
 
-    fun backupCookiesToPrefs(context: Context) {
+    private val AUTH_COOKIE_NAMES = listOf(
+        "at-main",
+        "sess-at-main",
+        "x-main",
+        "sso-state-main"
+    )
+
+    fun hasRealAuthCookies(url: String = "https://kdpreports.amazon.com/"): Boolean {
+        return try {
+            val raw = getMergedCookieHeader(url) ?: return false
+            AUTH_COOKIE_NAMES.any { name -> raw.contains("$name=", ignoreCase = true) }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun backupCookiesToPrefs(context: Context, force: Boolean = false) {
         try {
             val cm = CookieManager.getInstance()
             cm.flush()
+            if (!force && !hasRealAuthCookies()) return
             val vault = JSONObject()
             var any = false
             for (u in AMAZON_DOMAINS) {
@@ -45,8 +62,8 @@ object KdpCookieBridge {
         return try {
             val cm = CookieManager.getInstance()
             cm.setAcceptCookie(true)
-            val existing = cm.getCookie("https://kdpreports.amazon.com/")
-            if (!existing.isNullOrBlank() && existing.contains("session-id", ignoreCase = true)) {
+            // Only skip restore when REAL auth cookies exist (anonymous session-id is NOT logged in!)
+            if (hasRealAuthCookies("https://kdpreports.amazon.com/")) {
                 return false
             }
             val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

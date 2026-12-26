@@ -34,6 +34,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dualplane.kdp.ai.*
 import com.dualplane.kdp.data.KdpComputedSnapshot
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class AgentChatMessage(
@@ -96,56 +103,136 @@ private val DefaultMissions = listOf(
     )
 )
 
+
+data class KdpAgentBgState(
+    val isRunning: Boolean = false,
+    val activePrompt: String = "",
+    val liveTraces: List<AgentTraceStep> = emptyList(),
+    val messages: List<AgentChatMessage> = emptyList(),
+    val hasUnreadResult: Boolean = false,
+    val startedAtMs: Long = 0L
+)
+
+/**
+ * Process-level persistent Agent runner so AI missions keep running in the background
+ * even when switching tabs (Pulse / Desktop / Ledger / FX) or minimizing the app.
+ */
+object KdpAgentSession {
+    private val bgScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val _state = MutableStateFlow(KdpAgentBgState())
+    val state: StateFlow<KdpAgentBgState> = _state.asStateFlow()
+
+    fun markRead() {
+        _state.update { if (it.hasUnreadResult) it.copy(hasUnreadResult = false) else it }
+    }
+
+    fun startMission(
+        context: android.content.Context,
+        userPrompt: String,
+        snapshot: KdpComputedSnapshot,
+        desktopContext: DesktopPageContext,
+        preferredModel: KdpAiModel,
+        isTabVisible: () -> Boolean = { true }
+    ) {
+        val clean = userPrompt.trim()
+        if (clean.isEmpty() || _state.value.isRunning) return
+        val appCtx = context.applicationContext
+        val userMsg = AgentChatMessage(isUser = true, text = clean)
+        val history = _state.value.messages.map { (if (it.isUser) "User" else "Agent") to it.text }
+
+        _state.update {
+            it.copy(
+                isRunning = true,
+                activePrompt = clean,
+                liveTraces = emptyList(),
+                messages = it.messages + userMsg,
+                hasUnreadResult = false,
+                startedAtMs = System.currentTimeMillis()
+            )
+        }
+
+        bgScope.launch {
+            val result = try {
+                KdpAgentEngine.runAgentMission(
+                    context = appCtx,
+                    userPrompt = clean,
+                    snapshot = snapshot,
+                    desktopContext = desktopContext,
+                    preferredModel = preferredModel,
+                    conversationHistory = history,
+                    onTraceUpdate = { step ->
+                        _state.update { st -> st.copy(liveTraces = st.liveTraces + step) }
+                    }
+                )
+            } catch (e: Exception) {
+                AgentTurnResponse(
+                    answer = "Agent error: ${e.message ?: e.javaClass.simpleName}",
+                    providerUsed = "Local Error Guard",
+                    latencyMs = 0L,
+                    trace = emptyList()
+                )
+            }
+            val replyMsg = AgentChatMessage(
+                isUser = false,
+                text = result.answer,
+                trace = result.trace,
+                provider = result.providerUsed,
+                latencyMs = result.latencyMs
+            )
+            _state.update {
+                it.copy(
+                    isRunning = false,
+                    activePrompt = "",
+                    liveTraces = emptyList(),
+                    messages = it.messages + replyMsg,
+                    hasUnreadResult = !isTabVisible()
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun KdpAgentTab(
     snapshot: KdpComputedSnapshot,
     desktopContext: DesktopPageContext,
     messages: MutableList<AgentChatMessage>,
     selectedModel: KdpAiModel,
-    onSelectModel: (KdpAiModel) -> Unit
+    onSelectModel: (KdpAiModel) -> Unit,
+    isVisible: Boolean = true
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
+    val sessionState by KdpAgentSession.state.collectAsState()
 
     var inputText by remember { mutableStateOf("") }
-    var isRunning by remember { mutableStateOf(false) }
-    var liveTraces by remember { mutableStateOf<List<AgentTraceStep>>(emptyList()) }
+    val isRunning = sessionState.isRunning
+    val liveTraces = sessionState.liveTraces
+
+    LaunchedEffect(sessionState.messages) {
+        if (sessionState.messages.isNotEmpty()) {
+            messages.clear()
+            messages.addAll(sessionState.messages)
+            scrollState.animateScrollTo(scrollState.maxValue)
+        }
+    }
+
+    LaunchedEffect(isVisible) {
+        if (isVisible) KdpAgentSession.markRead()
+    }
 
     fun sendPrompt(prompt: String) {
         val clean = prompt.trim()
         if (clean.isEmpty() || isRunning) return
         inputText = ""
-        messages.add(AgentChatMessage(isUser = true, text = clean))
-        isRunning = true
-        liveTraces = emptyList()
-
-        scope.launch {
-            val history = messages.dropLast(1).map { (if (it.isUser) "User" else "Agent") to it.text }
-            val result = KdpAgentEngine.runAgentMission(
-                context = context,
-                userPrompt = clean,
-                snapshot = snapshot,
-                desktopContext = desktopContext,
-                preferredModel = selectedModel,
-                conversationHistory = history,
-                onTraceUpdate = { step ->
-                    liveTraces = liveTraces + step
-                }
-            )
-            messages.add(
-                AgentChatMessage(
-                    isUser = false,
-                    text = result.answer,
-                    trace = result.trace,
-                    provider = result.providerUsed,
-                    latencyMs = result.latencyMs
-                )
-            )
-            isRunning = false
-            liveTraces = emptyList()
-            scrollState.animateScrollTo(scrollState.maxValue)
-        }
+        KdpAgentSession.startMission(
+            context = context,
+            userPrompt = clean,
+            snapshot = snapshot,
+            desktopContext = desktopContext,
+            preferredModel = selectedModel,
+            isTabVisible = { isVisible }
+        )
     }
 
     Column(modifier = Modifier.fillMaxSize()) {

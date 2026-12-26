@@ -150,6 +150,7 @@ private fun KdpPulseExpressiveApp() {
             focusManager.clearFocus(force = true)
             keyboardController?.hide()
         }
+        if (idx == 1) KdpAgentSession.markRead()
         if (idx == 2) desktopEverOpened = true
         activeTab = idx
     }
@@ -332,7 +333,8 @@ private fun KdpPulseExpressiveApp() {
                         desktopContext = desktopContext,
                         messages = agentMessages,
                         selectedModel = selectedModel,
-                        onSelectModel = { selectedModel = it }
+                        onSelectModel = { selectedModel = it },
+                        isVisible = activeTab == 1
                     )
                     2 -> { /* Hosted persistently above */ }
                     3 -> LedgerAndCatalogTab(

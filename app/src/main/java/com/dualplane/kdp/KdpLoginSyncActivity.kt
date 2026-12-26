@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.dualplane.kdp.data.KdpRepository
 import com.dualplane.kdp.sync.KdpCookieBridge
+import com.dualplane.kdp.ui.DESKTOP_CHROME_UA
 import com.dualplane.kdp.sync.KdpLiveFetcher
 import com.dualplane.kdp.sync.KdpSyncScheduler
 import com.dualplane.kdp.ui.KdpExpressive
@@ -182,7 +183,8 @@ class KdpLoginSyncActivity : ComponentActivity() {
                                 CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                                 settings.javaScriptEnabled = true
                                 settings.domStorageEnabled = true
-                                settings.userAgentString = settings.userAgentString.replace("; wv", "")
+                                KdpCookieBridge.restoreCookiesFromPrefsIfNeeded(ctx)
+                                settings.userAgentString = DESKTOP_CHROME_UA
                                 addJavascriptInterface(KdpJsBridge(), "KdpNativeBridge")
                                 webChromeClient = WebChromeClient()
                                 webViewClient = object : WebViewClient() {
@@ -199,6 +201,7 @@ class KdpLoginSyncActivity : ComponentActivity() {
                                             !url.contains("/ap/", ignoreCase = true)
                                         ) {
                                             CookieManager.getInstance().flush()
+                                            KdpCookieBridge.backupCookiesToPrefs(this@KdpLoginSyncActivity)
                                             if (!isPulling && autoAttempts < 3) {
                                                 autoAttempts++
                                                 statusText = "Authenticated — pulling live KDP data..."
