@@ -45,13 +45,13 @@ import kotlin.math.sin
  */
 object KdpExpressive {
     // Smoked Obsidian Surface Ramp (neutral charcoal, zero blue/purple wash)
-    val CanvasBg = Color(0xFF0E0F13)
-    val CardSurface = Color(0xDB202126)          // ~86% alpha smoked obsidian
-    val CardSurfaceElevated = Color(0xEB292B32)  // ~92% alpha elevated step
-    val CardSurfaceSoft = Color(0xE615161B)      // chrome / top bar surface
-    val NavBarGlass = Color(0xEB1B1C22)          // frosted floating pill nav
-    val BorderHairline = Color(0x18FFFFFF)       // subtle 9% white hairline for floating chrome only
-    val BorderSubtle = Color(0x10FFFFFF)
+    val CanvasBg = Color(0xFF08090C)
+    val CardSurface = Color(0xFF0F1218)          // ~86% alpha smoked obsidian
+    val CardSurfaceElevated = Color(0xFF161A22)  // ~92% alpha elevated step
+    val CardSurfaceSoft = Color(0xFF0B0D12)      // chrome / top bar surface
+    val NavBarGlass = Color(0xFF0B0D12)          // frosted floating pill nav
+    val BorderHairline = Color(0xFF1F2430)       // subtle 9% white hairline for floating chrome only
+    val BorderSubtle = Color(0xFF181C26)
 
     // Ink hierarchy (WCAG >= 4.5:1)
     val InkPrimary = Color(0xFFF3F4F6)
@@ -83,10 +83,10 @@ object KdpExpressive {
 enum class StackPos { Single, Top, Middle, Bottom }
 
 fun expressiveStackShape(pos: StackPos): Shape = when (pos) {
-    StackPos.Single -> RoundedCornerShape(26.dp)
-    StackPos.Top -> RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
-    StackPos.Middle -> RoundedCornerShape(4.dp)
-    StackPos.Bottom -> RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 26.dp, bottomEnd = 26.dp)
+    StackPos.Single -> RoundedCornerShape(10.dp)
+    StackPos.Top -> RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 2.dp, bottomEnd = 2.dp)
+    StackPos.Middle -> RoundedCornerShape(2.dp)
+    StackPos.Bottom -> RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp, bottomStart = 10.dp, bottomEnd = 10.dp)
 }
 
 /**
@@ -173,45 +173,7 @@ fun glyphShapeFor(kind: ExpressiveGlyphShape): Shape = when (kind) {
  */
 @Composable
 fun ObsidianMeshBackdrop(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.fillMaxSize().background(KdpExpressive.CanvasBg)) {
-        val w = size.width
-        val h = size.height
-        val lineColor = Color(0x0BFFFFFF)
-        val nodeColor = Color(0x15FFFFFF)
-
-        // Deterministic architectural constellation vertices (normalized coordinates)
-        val pts = listOf(
-            Offset(w * 0.08f, h * 0.06f),
-            Offset(w * 0.36f, h * 0.04f),
-            Offset(w * 0.72f, h * 0.09f),
-            Offset(w * 0.94f, h * 0.05f),
-            Offset(w * 0.18f, h * 0.22f),
-            Offset(w * 0.54f, h * 0.19f),
-            Offset(w * 0.86f, h * 0.26f),
-            Offset(w * 0.06f, h * 0.42f),
-            Offset(w * 0.41f, h * 0.38f),
-            Offset(w * 0.76f, h * 0.46f),
-            Offset(w * 0.24f, h * 0.62f),
-            Offset(w * 0.63f, h * 0.66f),
-            Offset(w * 0.92f, h * 0.58f),
-            Offset(w * 0.14f, h * 0.84f),
-            Offset(w * 0.51f, h * 0.88f),
-            Offset(w * 0.84f, h * 0.82f)
-        )
-        val edges = listOf(
-            0 to 1, 1 to 2, 2 to 3, 0 to 4, 1 to 4, 1 to 5, 2 to 5, 2 to 6, 3 to 6,
-            4 to 5, 5 to 6, 4 to 7, 4 to 8, 5 to 8, 5 to 9, 6 to 9,
-            7 to 8, 8 to 9, 7 to 10, 8 to 10, 8 to 11, 9 to 11, 9 to 12,
-            10 to 11, 11 to 12, 10 to 13, 10 to 14, 11 to 14, 11 to 15, 12 to 15,
-            13 to 14, 14 to 15
-        )
-        edges.forEach { (a, b) ->
-            drawLine(color = lineColor, start = pts[a], end = pts[b], strokeWidth = 1f)
-        }
-        pts.forEach { p ->
-            drawCircle(color = nodeColor, radius = 2.1f, center = p)
-        }
-    }
+    Box(modifier = modifier.fillMaxSize().background(KdpExpressive.CanvasBg))
 }
 
 /**

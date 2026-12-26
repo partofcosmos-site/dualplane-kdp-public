@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.dualplane.kdp.data.KdpRepository
+import com.dualplane.kdp.sync.KdpCookieBridge
 import com.dualplane.kdp.sync.KdpLiveFetcher
 import com.dualplane.kdp.sync.KdpSyncScheduler
 import com.dualplane.kdp.ui.KdpExpressive
@@ -187,6 +188,12 @@ class KdpLoginSyncActivity : ComponentActivity() {
                                 webViewClient = object : WebViewClient() {
                                     override fun onPageFinished(view: WebView?, url: String?) {
                                         if (url == null || pullSucceeded) return
+                                        if (url.contains("/ap/signin", ignoreCase = true)) {
+                                            view?.evaluateJavascript(
+                                                "(function(){var cb=document.querySelector('input[name=rememberMe]');if(cb&&!cb.checked){cb.checked=true;cb.dispatchEvent(new Event('change',{bubbles:true}));}})();",
+                                                null
+                                            )
+                                        }
                                         if (url.startsWith("https://kdpreports.amazon.com") &&
                                             !url.contains("signin", ignoreCase = true) &&
                                             !url.contains("/ap/", ignoreCase = true)
@@ -252,6 +259,7 @@ class KdpLoginSyncActivity : ComponentActivity() {
             CoroutineScope(Dispatchers.IO).launch {
                 try {
                     CookieManager.getInstance().flush()
+                    KdpCookieBridge.backupCookiesToPrefs(this@KdpLoginSyncActivity)
                     val bundle = JSONObject(rawBundle)
                     val existing = KdpRepository.readRawJson(this@KdpLoginSyncActivity)
                         ?.let { runCatching { JSONObject(it) }.getOrNull() } ?: JSONObject()

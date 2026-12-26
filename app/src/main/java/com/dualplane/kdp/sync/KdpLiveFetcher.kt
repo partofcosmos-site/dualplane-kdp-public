@@ -2,6 +2,7 @@ package com.dualplane.kdp.sync
 
 import android.content.Context
 import android.webkit.CookieManager
+import android.webkit.WebSettings
 import com.dualplane.kdp.data.KdpMathEngine
 import org.json.JSONArray
 import org.json.JSONObject
@@ -20,8 +21,21 @@ sealed class KdpFetchOutcome {
 object KdpLiveFetcher {
     private const val BASE_URL = "https://kdpreports.amazon.com"
     private const val MAX_PAYMENT_PAGES = 10
-    private const val USER_AGENT =
-        "Mozilla/5.0 (Android 15; Mobile; rv:136.0) Gecko/136.0 Firefox/136.0"
+    @Volatile
+    private var resolvedUserAgent: String =
+        "Mozilla/5.0 (Linux; Android 15; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Mobile Safari/537.36"
+
+    private fun resolveUa(context: Context): String {
+        return try {
+            val ua = WebSettings.getDefaultUserAgent(context).replace("; wv", "")
+            if (ua.isNotBlank()) {
+                resolvedUserAgent = ua
+            }
+            resolvedUserAgent
+        } catch (_: Exception) {
+            resolvedUserAgent
+        }
+    }
 
     fun hasSessionCookies(): Boolean {
         val cookies = getCookieHeaderForUrl(BASE_URL)
@@ -29,10 +43,7 @@ object KdpLiveFetcher {
     }
 
     private fun getCookieHeaderForUrl(url: String): String? {
-        val cm = CookieManager.getInstance()
-        val direct = cm.getCookie(url)
-        if (!direct.isNullOrBlank()) return direct
-        return cm.getCookie("https://kdp.amazon.com")
+        return KdpCookieBridge.getMergedCookieHeader(url)
     }
 
     private fun persistResponseCookies(url: String, conn: HttpURLConnection) {
@@ -44,6 +55,10 @@ object KdpLiveFetcher {
                 for (v in values) {
                     if (!v.isNullOrBlank()) {
                         cm.setCookie(url, v)
+                        if (v.contains(".amazon.com", ignoreCase = true)) {
+                            cm.setCookie(BASE_URL, v)
+                            cm.setCookie("https://kdp.amazon.com", v)
+                        }
                         anySet = true
                     }
                 }
@@ -68,7 +83,7 @@ object KdpLiveFetcher {
                     requestMethod = "GET"
                     instanceFollowRedirects = false
                     setRequestProperty("Cookie", cookieHeader)
-                    setRequestProperty("User-Agent", USER_AGENT)
+                    setRequestProperty("User-Agent", resolvedUserAgent)
                     setRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
                     setRequestProperty("Accept-Language", "en-US,en;q=0.9")
                 }
@@ -93,8 +108,9 @@ object KdpLiveFetcher {
     }
 
     fun fetchAll(context: Context): KdpFetchOutcome {
-        // Auto-import any newly staged Firefox cookies before fetching
+        resolveUa(context)
         KdpCookieBridge.importStagedCookies(context)
+        KdpCookieBridge.restoreCookiesFromPrefsIfNeeded(context)
 
         if (!hasSessionCookies()) {
             return KdpFetchOutcome.SessionExpired("No KDP session cookies found")
@@ -161,9 +177,24 @@ object KdpLiveFetcher {
         )
 
         var succeeded = 0
+        var lastExpiredReason = ""
         for ((key, path) in endpoints) {
             when (val res = fetchJson(path)) {
-                is EndpointResult.SessionExpired -> return KdpFetchOutcome.SessionExpired(res.reason)
+                is EndpointResult.SessionExpired -> {
+                    if (!retriedSso && trySilentSsoRefresh()) {
+                        retriedSso = true
+                        when (val retry = fetchJson(path)) {
+                            is EndpointResult.Ok -> {
+                                bundle.put(key, retry.json)
+                                succeeded++
+                            }
+                            is EndpointResult.SessionExpired -> lastExpiredReason = retry.reason
+                            is EndpointResult.Error -> { /* continue remaining */ }
+                        }
+                    } else {
+                        lastExpiredReason = res.reason
+                    }
+                }
                 is EndpointResult.Ok -> {
                     bundle.put(key, res.json)
                     succeeded++
@@ -173,10 +204,14 @@ object KdpLiveFetcher {
                 }
             }
         }
+        if (succeeded == 0 && allPayments.length() == 0 && lastExpiredReason.isNotBlank()) {
+            return KdpFetchOutcome.SessionExpired(lastExpiredReason)
+        }
 
         if (succeeded == 0 && allPayments.length() == 0) {
             return KdpFetchOutcome.NetworkError("All KDP dashboard endpoints failed")
         }
+        KdpCookieBridge.backupCookiesToPrefs(context)
         return KdpFetchOutcome.Success(bundle)
     }
 
@@ -257,7 +292,7 @@ object KdpLiveFetcher {
                 requestMethod = "GET"
                 instanceFollowRedirects = false
                 setRequestProperty("Cookie", cookieHeader)
-                setRequestProperty("User-Agent", USER_AGENT)
+                setRequestProperty("User-Agent", resolvedUserAgent)
                 setRequestProperty("Accept", "application/json, text/plain, */*")
                 setRequestProperty("Referer", "$BASE_URL/dashboard")
             }

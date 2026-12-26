@@ -48,7 +48,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -120,6 +123,8 @@ private val NavDestinations = listOf(
 private fun KdpPulseExpressiveApp() {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
 
     var snapshot by remember { mutableStateOf(KdpRepository.loadSnapshot(context)) }
@@ -141,6 +146,10 @@ private fun KdpPulseExpressiveApp() {
     var modalAiRequest by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     fun selectTab(idx: Int) {
+        if (activeTab != idx) {
+            focusManager.clearFocus(force = true)
+            keyboardController?.hide()
+        }
         if (idx == 2) desktopEverOpened = true
         activeTab = idx
     }
@@ -233,6 +242,7 @@ private fun KdpPulseExpressiveApp() {
             modifier = Modifier
                 .fillMaxSize()
                 .systemBarsPadding()
+                .imePadding()
         ) {
             // Compact Expressive Top Header
             ExpressiveTopBar(
@@ -290,6 +300,7 @@ private fun KdpPulseExpressiveApp() {
                         modifier = if (activeTab == 2) Modifier.fillMaxSize() else Modifier.size(0.dp)
                     ) {
                         KdpDesktopStudioTab(
+                            isVisible = activeTab == 2,
                             onSnapshotSynced = { updated ->
                                 snapshot = updated
                                 needsManualSignIn = false
@@ -352,11 +363,14 @@ private fun KdpPulseExpressiveApp() {
                 }
             }
 
-            // Floating Frosted Glass Pill Bottom Navigation (Yuma Material 3 Expressive)
-            ExpressiveBottomNavPill(
-                activeTab = activeTab,
-                onSelect = { selectTab(it) }
-            )
+            // Terminal Bottom Navigation (auto-hides when keyboard opens to prevent clipping/slipping)
+            val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+            if (!imeVisible) {
+                ExpressiveBottomNavPill(
+                    activeTab = activeTab,
+                    onSelect = { selectTab(it) }
+                )
+            }
         }
 
         // Silent 1x1dp Hidden WebView Session Refresher
@@ -1262,7 +1276,13 @@ private fun FxAndSyncExpressiveTab(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val mgr = AppWidgetManager.getInstance(context)
             if (mgr.isRequestPinAppWidgetSupported) {
-                mgr.requestPinAppWidget(ComponentName(context, providerClass), null, null)
+                val extras = Bundle().apply {
+                    putParcelable(
+                        AppWidgetManager.EXTRA_APPWIDGET_PREVIEW,
+                        KdpWidgetUpdater.buildPreviewRemoteViews(context, providerClass)
+                    )
+                }
+                mgr.requestPinAppWidget(ComponentName(context, providerClass), extras, null)
             }
         }
     }
@@ -1657,6 +1677,7 @@ private fun SilentKdpSessionRefresher(
         factory = { ctx ->
             WebView(ctx).apply {
                 importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+                KdpCookieBridge.restoreCookiesFromPrefsIfNeeded(ctx)
                 CookieManager.getInstance().setAcceptCookie(true)
                 CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                 settings.javaScriptEnabled = true
@@ -1674,6 +1695,7 @@ private fun SilentKdpSessionRefresher(
                         CoroutineScope(Dispatchers.IO).launch {
                             try {
                                 CookieManager.getInstance().flush()
+                                KdpCookieBridge.backupCookiesToPrefs(ctx)
                                 val bundle = JSONObject(rawBundle)
                                 val existing = KdpRepository.readRawJson(ctx)
                                     ?.let { runCatching { JSONObject(it) }.getOrNull() } ?: JSONObject()
@@ -1734,7 +1756,7 @@ private fun SilentKdpSessionRefresher(
                                 }
                             }
                             signinCheckRunnable = r
-                            mainHandler.postDelayed(r, 3500L)
+                            mainHandler.postDelayed(r, 6500L)
                         }
                     }
                 }

@@ -1,221 +1,299 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widgetRoot"
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg_card"
-    android:orientation="vertical"
-    android:padding="15dp">
+    android:clipToOutline="true">
 
     <LinearLayout
+        android:id="@+id/widgetRoot"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            android:id="@+id/tvProHeader"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:fontFamily="sans-serif-medium"
-            android:text="DualPlane KDP Pulse"
-            android:textColor="#F4F5F8"
-            android:textSize="13sp" />
-
-        <TextView
-            android:id="@+id/tvProUpdated"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="monospace"
-            android:text="Sync"
-            android:textColor="#A6AAB9"
-            android:textSize="10sp" />
-
-        <ImageButton
-            android:id="@+id/btnRefresh"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:layout_marginStart="6dp"
-            android:background="@android:color/transparent"
-            android:contentDescription="Sync KDP"
-            android:padding="4dp"
-            android:src="@drawable/ic_refresh_vector" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:background="@drawable/widget_bg_subcard"
+        android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="12dp">
+        android:padding="14dp">
 
-        <TextView
-            android:id="@+id/tvProMtdLabel"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="This Month Net-to-Bank (Est. EFT)"
-            android:textColor="#A6AAB9"
-            android:textSize="10sp" />
-
+        <!-- Expressive Header matching MainActivity ExpressiveTopBar -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:gravity="bottom"
+            android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/tvProHeroInr"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="monospace"
-                android:text="--"
-                android:textColor="#F4F5F8"
-                android:textSize="28sp"
-                android:textStyle="bold" />
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:contentDescription="KDP Pulse"
+                android:src="@drawable/ic_widget_clover_badge" />
 
-            <TextView
-                android:id="@+id/tvProHeroMeta"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_marginBottom="4dp"
-                android:fontFamily="monospace"
-                android:text="Tap to connect KDP"
-                android:textColor="#FDBA74"
-                android:textSize="11sp" />
+                android:layout_marginStart="9dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:maxLines="1"
+                        android:text="KDP Pulse"
+                        android:textColor="#F3F4F6"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <ImageView
+                        android:layout_width="6dp"
+                        android:layout_height="6dp"
+                        android:layout_marginStart="6dp"
+                        android:contentDescription="Live"
+                        android:src="@drawable/widget_bg_dot_mint" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvProUpdated"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Synced"
+                    android:textColor="#6E717D"
+                    android:textSize="10sp" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btnRefresh"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="@drawable/widget_bg_pill_mint_solid"
+                android:contentDescription="Refresh KDP"
+                android:padding="6dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_refresh_dark" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/tvProWaterfall"
+        <!-- Hero Elevated Smoked Obsidian Card -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="monospace"
-            android:text="Live tax and EFT FX breakdown"
-            android:textColor="#A6AAB9"
-            android:textSize="10sp" />
-    </LinearLayout>
+            android:layout_marginTop="10dp"
+            android:background="@drawable/widget_bg_subcard_elevated"
+            android:orientation="vertical"
+            android:padding="13dp">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:orientation="horizontal">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:maxLines="1"
+                    android:text="Expected bank deposit · MTD"
+                    android:textColor="#A2A5B0"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/tvProHeroMeta"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:maxLines="1"
+                    android:text="Live"
+                    android:textColor="#7BE3B5"
+                    android:textSize="10.5sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvProHeroInr"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="--"
+                    android:textColor="#F3F4F6"
+                    android:textSize="32sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:id="@+id/ivProSparkline"
+                    android:layout_width="92dp"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:contentDescription="Payout trend"
+                    android:scaleType="fitXY" />
+            </LinearLayout>
+
+            <!-- Live Anti-Aliased Money-to-Bank Waterfall Bar -->
+            <ImageView
+                android:id="@+id/ivProWaterfallBar"
+                android:layout_width="match_parent"
+                android:layout_height="6dp"
+                android:layout_marginTop="8dp"
+                android:contentDescription="Net vs Tax vs FX"
+                android:scaleType="fitXY" />
+
+            <TextView
+                android:id="@+id/tvProWaterfall"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Live tax and EFT FX waterfall"
+                android:textColor="#A2A5B0"
+                android:textSize="10.5sp" />
+        </LinearLayout>
+
+        <!-- Segmented 2-Column Smoked Obsidian Stack -->
         <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="6dp"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="6dp"
             android:layout_weight="1"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="3dp"
+                android:layout_weight="1"
+                android:background="@drawable/widget_bg_subcard"
+                android:gravity="center_vertical"
+                android:orientation="vertical"
+                android:padding="11dp">
+
+                <TextView
+                    android:id="@+id/tvProNextLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Next Payout"
+                    android:textColor="#6E717D"
+                    android:textSize="10sp" />
+
+                <TextView
+                    android:id="@+id/tvProNextVal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:maxLines="1"
+                    android:text="--"
+                    android:textColor="#F4E4AE"
+                    android:textSize="19sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvProNextSub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Waiting for sync"
+                    android:textColor="#A2A5B0"
+                    android:textSize="10sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="3dp"
+                android:layout_weight="1"
+                android:background="@drawable/widget_bg_subcard"
+                android:gravity="center_vertical"
+                android:orientation="vertical"
+                android:padding="11dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:text="All-Time Settled"
+                    android:textColor="#6E717D"
+                    android:textSize="10sp" />
+
+                <TextView
+                    android:id="@+id/tvProAllTime"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:maxLines="1"
+                    android:text="--"
+                    android:textColor="#7BE3B5"
+                    android:textSize="19sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvProAllTimeSub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="All-time settled"
+                    android:textColor="#A2A5B0"
+                    android:textSize="10sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Bottom Top Title + Multi-Currency EFT Card -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
             android:background="@drawable/widget_bg_subcard"
             android:orientation="vertical"
-            android:padding="10dp">
+            android:paddingStart="12dp"
+            android:paddingTop="9dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="9dp">
 
             <TextView
-                android:id="@+id/tvProNextLabel"
-                android:layout_width="wrap_content"
+                android:id="@+id/tvProTopBook"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Next Payout"
-                android:textColor="#A6AAB9"
-                android:textSize="10sp" />
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:text="Top title this month"
+                android:textColor="#F3F4F6"
+                android:textSize="11.5sp" />
 
             <TextView
-                android:id="@+id/tvProNextVal"
-                android:layout_width="wrap_content"
+                android:id="@+id/tvProFxStrip"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:fontFamily="monospace"
-                android:text="--"
-                android:textColor="#6EE7B7"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvProNextSub"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="monospace"
-                android:text="Waiting for sync"
-                android:textColor="#74798C"
-                android:textSize="9sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:background="@drawable/widget_bg_subcard"
-            android:orientation="vertical"
-            android:padding="10dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="All-Time Settled"
-                android:textColor="#A6AAB9"
-                android:textSize="10sp" />
-
-            <TextView
-                android:id="@+id/tvProAllTime"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:fontFamily="monospace"
-                android:text="--"
-                android:textColor="#F4F5F8"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvProAllTimeSub"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="monospace"
-                android:text="No payments loaded"
-                android:textColor="#74798C"
-                android:textSize="9sp" />
+                android:layout_marginTop="3dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:text="USD --  ·  EUR --  ·  GBP --"
+                android:textColor="#9BB6FF"
+                android:textSize="10.5sp" />
         </LinearLayout>
     </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="8dp"
-        android:layout_weight="1"
-        android:background="@drawable/widget_bg_subcard"
-        android:gravity="center_vertical"
-        android:orientation="vertical"
-        android:padding="10dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Top Earner This Month"
-            android:textColor="#A6AAB9"
-            android:textSize="10sp" />
-
-        <TextView
-            android:id="@+id/tvProTopBook"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:ellipsize="end"
-            android:fontFamily="sans-serif-medium"
-            android:maxLines="1"
-            android:text="Connect KDP to load titles"
-            android:textColor="#F4F5F8"
-            android:textSize="12sp" />
-
-        <TextView
-            android:id="@+id/tvProFxStrip"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="monospace"
-            android:text="USD --  |  EUR --  |  GBP --"
-            android:textColor="#FDBA74"
-            android:textSize="10sp" />
-    </LinearLayout>
-</LinearLayout>
+</FrameLayout>

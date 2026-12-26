@@ -3,4 +3,7 @@
     <string name="widget_compact_label">KDP Pulse Compact (4x2)</string>
     <string name="widget_pro_label">KDP Pulse Pro (4x4)</string>
     <string name="widget_ticker_label">KDP Live FX Ticker (4x1)</string>
+    <string name="widget_compact_desc">Live KDP MTD net royalties, next payout, and EFT FX rate</string>
+    <string name="widget_pro_desc">Full KDP Pulse terminal with tax waterfall, top title, and multi-currency EFT rates</string>
+    <string name="widget_ticker_desc">Compact 4x1 KDP MTD, next payout, and USD/INR EFT ticker</string>
 </resources>

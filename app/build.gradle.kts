@@ -12,8 +12,8 @@ android {
         applicationId = "com.dualplane.kdp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "4.1.1-autofill-fix"
+        versionCode = 12
+        versionName = "4.3.0-god-widgets-desktop-fix"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

@@ -1,71 +1,82 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widgetRoot"
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg_card"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:paddingLeft="14dp"
-    android:paddingTop="8dp"
-    android:paddingRight="10dp"
-    android:paddingBottom="8dp">
+    android:clipToOutline="true">
 
-    <TextView
-        android:id="@+id/tvTickerMtd"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:fontFamily="monospace"
-        android:text="MTD --"
-        android:textColor="#F4F5F8"
-        android:textSize="13sp"
-        android:textStyle="bold" />
+    <LinearLayout
+        android:id="@+id/widgetRoot"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="8dp">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:paddingLeft="8dp"
-        android:paddingRight="8dp"
-        android:text="|"
-        android:textColor="#3A3E52"
-        android:textSize="12sp" />
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:contentDescription="KDP Pulse"
+            android:src="@drawable/ic_widget_clover_badge" />
 
-    <TextView
-        android:id="@+id/tvTickerPayout"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:fontFamily="monospace"
-        android:text="Payout --"
-        android:textColor="#6EE7B7"
-        android:textSize="12sp"
-        android:textStyle="bold" />
+        <TextView
+            android:id="@+id/tvTickerMtd"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1.15"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:text="MTD --"
+            android:textColor="#F3F4F6"
+            android:textSize="13.5sp"
+            android:textStyle="bold" />
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:paddingLeft="8dp"
-        android:paddingRight="8dp"
-        android:text="|"
-        android:textColor="#3A3E52"
-        android:textSize="12sp" />
+        <TextView
+            android:id="@+id/tvTickerPayout"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1.1"
+            android:background="@drawable/widget_bg_subcard"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingStart="7dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="7dp"
+            android:paddingBottom="4dp"
+            android:text="Sync KDP"
+            android:textColor="#F4E4AE"
+            android:textSize="11sp"
+            android:textStyle="bold" />
 
-    <TextView
-        android:id="@+id/tvTickerFx"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:ellipsize="end"
-        android:fontFamily="monospace"
-        android:maxLines="1"
-        android:text="EFT --"
-        android:textColor="#FDBA74"
-        android:textSize="11sp" />
+        <TextView
+            android:id="@+id/tvTickerFx"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="7dp"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:text="EFT --"
+            android:textColor="#9BB6FF"
+            android:textSize="11sp" />
 
-    <ImageButton
-        android:id="@+id/btnRefresh"
-        android:layout_width="28dp"
-        android:layout_height="28dp"
-        android:background="@android:color/transparent"
-        android:contentDescription="Sync KDP"
-        android:padding="4dp"
-        android:src="@drawable/ic_refresh_vector" />
-</LinearLayout>
+        <ImageButton
+            android:id="@+id/btnRefresh"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/widget_bg_pill_mint_solid"
+            android:contentDescription="Refresh KDP"
+            android:padding="5dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_refresh_dark" />
+    </LinearLayout>
+</FrameLayout>

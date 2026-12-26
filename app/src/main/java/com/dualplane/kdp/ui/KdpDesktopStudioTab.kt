@@ -3,8 +3,10 @@ package com.dualplane.kdp.ui
 import android.annotation.SuppressLint
 import android.os.Handler
 import android.os.Looper
+import android.content.Context
 import android.view.View
 import android.view.autofill.AutofillManager
+import android.view.inputmethod.InputMethodManager
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -87,6 +89,7 @@ private enum class DesktopZoomPreset(val label: String, val viewportScale: Strin
 @SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
 @Composable
 fun KdpDesktopStudioTab(
+    isVisible: Boolean,
     onSnapshotSynced: (KdpComputedSnapshot) -> Unit,
     onDesktopContextUpdated: (DesktopPageContext) -> Unit,
     onAskAiAboutPage: (DesktopPageContext) -> Unit
@@ -147,9 +150,42 @@ fun KdpDesktopStudioTab(
         statusChip = "Autofill requested"
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            if (!isFullscreen) {
+    LaunchedEffect(isVisible, webViewRef) {
+        val wv = webViewRef ?: return@LaunchedEffect
+        if (isVisible) {
+            wv.visibility = View.VISIBLE
+            wv.isFocusable = true
+            wv.isFocusableInTouchMode = true
+            wv.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_YES
+            wv.onResume()
+            applyViewportJs(wv, zoomPreset)
+        } else {
+            isFullscreen = false
+            wv.clearFocus()
+            wv.visibility = View.GONE
+            wv.isFocusable = false
+            wv.isFocusableInTouchMode = false
+            wv.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+            wv.onPause()
+            val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            imm?.hideSoftInputFromWindow(wv.windowToken, 0)
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            webViewRef?.apply {
+                stopLoading()
+                onPause()
+                destroy()
+            }
+            webViewRef = null
+        }
+    }
+
+    Box(modifier = if (isVisible) Modifier.fillMaxSize() else Modifier.size(0.dp)) {
+        Column(modifier = if (isVisible) Modifier.fillMaxSize() else Modifier.size(0.dp)) {
+            if (isVisible && !isFullscreen) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -297,7 +333,7 @@ fun KdpDesktopStudioTab(
                 }
             }
 
-            if (loadProgress in 1..99) {
+            if (isVisible && loadProgress in 1..99) {
                 LinearProgressIndicator(
                     progress = { loadProgress / 100f },
                     modifier = Modifier.fillMaxWidth().height(2.dp),
@@ -307,9 +343,22 @@ fun KdpDesktopStudioTab(
             }
 
             AndroidView(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
+                modifier = if (isVisible) {
+                    Modifier.fillMaxWidth().weight(1f)
+                } else {
+                    Modifier.size(0.dp)
+                },
+                update = { wv ->
+                    val desiredVis = if (isVisible) View.VISIBLE else View.GONE
+                    if (wv.visibility != desiredVis) wv.visibility = desiredVis
+                    if (wv.isFocusable != isVisible) wv.isFocusable = isVisible
+                    if (wv.isFocusableInTouchMode != isVisible) wv.isFocusableInTouchMode = isVisible
+                    wv.importantForAutofill = if (isVisible) {
+                        View.IMPORTANT_FOR_AUTOFILL_YES
+                    } else {
+                        View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+                    }
+                },
                 factory = { ctx ->
                     WebView(ctx).apply {
                         webViewRef = this
@@ -411,7 +460,7 @@ fun KdpDesktopStudioTab(
             )
         }
 
-        if (isFullscreen) {
+        if (isVisible && isFullscreen) {
             Row(
                 modifier = Modifier
                     .align(Alignment.TopEnd)

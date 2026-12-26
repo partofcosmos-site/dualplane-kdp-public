@@ -66,6 +66,9 @@ data class KdpAiRuntimeConfig(
 
     companion object {
         val DEFAULT_OMNIROUTE_URLS = listOf(
+            "http://127.0.0.1:20128",
+            "http://127.0.0.1:20128",
+            "http://127.0.0.1:20128",
             "http://127.0.0.1:20128"
         )
         const val DEFAULT_LOCAL_COLAB_PROXY = "http://127.0.0.1:18779"
@@ -77,7 +80,7 @@ data class KdpAiRuntimeConfig(
  *
  * Cascade priority:
  *  1) Direct Google AI Studio (if Gemini API key is configured)
- *  2) Yuma-standard OmniRoute (`https://your-gateway.example.com/omniroute`, `http://127.0.0.1:20128`)
+ *  2) Yuma-standard OmniRoute (`http://127.0.0.1:20128`, `http://127.0.0.1:20128`)
  *     using `auto/best-fast` -> `openrouter/google/gemini-4-neon` (works with or without token)
  *  3) Zero-auth Local DualPlane Colab Proxy (`http://127.0.0.1:18779/v1/chat/completions`)
  *  4) Deterministic Offline Quantitative Math Engine fallback
@@ -92,6 +95,7 @@ object KdpAgentEngine {
     private const val KEY_CACHED_BRIEF_HASH = "cached_brief_hash"
     private const val KEY_CACHED_BRIEF_TEXT = "cached_brief_text"
     private const val KEY_CACHED_BRIEF_PROVIDER = "cached_brief_provider"
+    @Volatile private var lastLlmError: String = ""
 
     fun loadConfig(context: Context): KdpAiRuntimeConfig {
         val keys = LinkedHashSet<String>()
@@ -180,7 +184,7 @@ object KdpAgentEngine {
         } else {
             AiHealthCheckResult(
                 ok = false,
-                summary = "No live AI reachable · Add Gemini Key or OmniRoute Token below",
+                summary = if (lastLlmError.isNotBlank()) "AI offline: ${lastLlmError.take(90)}" else "No live AI reachable · Add Gemini Key or OmniRoute Token below",
                 latencyMs = ms
             )
         }
@@ -479,9 +483,11 @@ object KdpAgentEngine {
                             return out.toString() to "Direct $model"
                         }
                     } else {
+                        lastLlmError = "$model HTTP $code"
                         conn.disconnect()
                     }
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    lastLlmError = "${e.javaClass.simpleName}: ${e.message ?: "err"}"
                 }
             }
         }
@@ -519,7 +525,8 @@ object KdpAgentEngine {
                         )
                     }
                     OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(body.toString()) }
-                    if (conn.responseCode == 200) {
+                    val respCode = conn.responseCode
+                    if (respCode == 200) {
                         val txt = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                         conn.disconnect()
                         val msg = JSONObject(txt)
@@ -531,9 +538,11 @@ object KdpAgentEngine {
                             return msg to "OmniRoute (${model.substringAfterLast('/')})"
                         }
                     } else {
+                        lastLlmError = "$model HTTP $respCode"
                         conn.disconnect()
                     }
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    lastLlmError = "${e.javaClass.simpleName}: ${e.message ?: "err"}"
                 }
             }
         }

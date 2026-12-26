@@ -11,11 +11,96 @@ object KdpCookieBridge {
     private const val PREFS_NAME = "kdp_cookie_bridge_prefs"
     private const val KEY_LAST_IMPORT_MS = "last_import_ms"
     private const val KEY_LAST_IMPORT_COUNT = "last_import_count"
+    private const val KEY_VAULT_JSON = "persisted_cookie_vault_v1"
 
-    /**
-     * Imports staged Firefox cookies from app-specific external files dir into Android CookieManager,
-     * flushes immediately, and securely wipes & deletes the staging file.
-     */
+    private val AMAZON_DOMAINS = listOf(
+        "https://kdpreports.amazon.com/",
+        "https://kdp.amazon.com/",
+        "https://www.amazon.com/",
+        "https://amazon.com/"
+    )
+
+    fun backupCookiesToPrefs(context: Context) {
+        try {
+            val cm = CookieManager.getInstance()
+            cm.flush()
+            val vault = JSONObject()
+            var any = false
+            for (u in AMAZON_DOMAINS) {
+                val c = cm.getCookie(u)
+                if (!c.isNullOrBlank() && c.contains("=")) {
+                    vault.put(u, c)
+                    any = true
+                }
+            }
+            if (any) {
+                context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                    .putString(KEY_VAULT_JSON, vault.toString())
+                    .apply()
+            }
+        } catch (_: Exception) {}
+    }
+
+    fun restoreCookiesFromPrefsIfNeeded(context: Context): Boolean {
+        return try {
+            val cm = CookieManager.getInstance()
+            cm.setAcceptCookie(true)
+            val existing = cm.getCookie("https://kdpreports.amazon.com/")
+            if (!existing.isNullOrBlank() && existing.contains("session-id", ignoreCase = true)) {
+                return false
+            }
+            val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getString(KEY_VAULT_JSON, null) ?: return false
+            val vault = JSONObject(raw)
+            var restored = false
+            for (u in AMAZON_DOMAINS) {
+                val cookieStr = vault.optString(u, "")
+                if (cookieStr.isBlank()) continue
+                for (pair in cookieStr.split(";")) {
+                    val trimmed = pair.trim()
+                    if (trimmed.contains("=")) {
+                        val header = "$trimmed; Path=/; Secure; Max-Age=2592000"
+                        cm.setCookie(u, header)
+                        if (u.contains("www.amazon.com") || u.contains("https://amazon.com")) {
+                            cm.setCookie("https://kdpreports.amazon.com/", header)
+                            cm.setCookie("https://kdp.amazon.com/", header)
+                        }
+                        restored = true
+                    }
+                }
+            }
+            if (restored) cm.flush()
+            restored
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun getMergedCookieHeader(url: String): String? {
+        val cm = CookieManager.getInstance()
+        val merged = LinkedHashMap<String, String>()
+        val sources = listOf(
+            "https://amazon.com/",
+            "https://www.amazon.com/",
+            "https://kdp.amazon.com/",
+            "https://kdpreports.amazon.com/",
+            url
+        )
+        for (src in sources) {
+            val raw = cm.getCookie(src) ?: continue
+            for (part in raw.split(";")) {
+                val idx = part.indexOf('=')
+                if (idx > 0) {
+                    val k = part.substring(0, idx).trim()
+                    val v = part.substring(idx + 1).trim()
+                    if (k.isNotEmpty()) merged[k] = v
+                }
+            }
+        }
+        if (merged.isEmpty()) return null
+        return merged.entries.joinToString("; ") { "${it.key}=${it.value}" }
+    }
+
     fun importStagedCookies(context: Context): Int {
         val candidates = listOfNotNull(
             context.getExternalFilesDir(null)?.let { File(it, STAGE_FILE_NAME) },
@@ -60,7 +145,6 @@ object KdpCookieBridge {
                 )
                 val targetUrl = urlForHost(host)
                 cm.setCookie(targetUrl, header)
-                // Also bind root .amazon.com cookies explicitly to kdpreports.amazon.com & kdp.amazon.com
                 if (host.equals(".amazon.com", ignoreCase = true)) {
                     cm.setCookie("https://kdpreports.amazon.com/", header)
                     cm.setCookie("https://kdp.amazon.com/", header)
@@ -69,6 +153,7 @@ object KdpCookieBridge {
                 imported++
             }
             cm.flush()
+            backupCookiesToPrefs(context)
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
                 .putLong(KEY_LAST_IMPORT_MS, System.currentTimeMillis())
                 .putInt(KEY_LAST_IMPORT_COUNT, imported)
@@ -118,6 +203,8 @@ object KdpCookieBridge {
         sb.append("; Path=").append(path.ifBlank { "/" })
         if (expiryEpochSec > nowEpochSec) {
             sb.append("; Max-Age=").append(expiryEpochSec - nowEpochSec)
+        } else {
+            sb.append("; Max-Age=2592000")
         }
         if (isSecure) sb.append("; Secure")
         if (isHttpOnly) sb.append("; HttpOnly")

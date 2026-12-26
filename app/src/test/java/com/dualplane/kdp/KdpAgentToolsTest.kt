@@ -78,7 +78,7 @@ class KdpAgentToolsTest {
     fun runtimeConfig_defaultsIncludeYumaOmniRouteAndLocalProxy() {
         val cfg = KdpAiRuntimeConfig()
         assertTrue(cfg.isConfigured)
-        assertTrue(cfg.omniRouteUrls.contains("https://your-gateway.example.com/omniroute"))
+        assertTrue(cfg.omniRouteUrls.contains("http://127.0.0.1:20128"))
         assertTrue(cfg.omniRouteUrls.contains("http://127.0.0.1:20128"))
         assertEquals("http://127.0.0.1:18779", cfg.localColabProxyUrl)
         assertEquals("auto/best-fast", KdpAiModel.AUTO_BEST_FAST.id)
